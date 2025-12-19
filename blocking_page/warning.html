@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Bahaya: Phishing Terdeteksi!</title>
+    <link rel="stylesheet" href="warning.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="icon">⚠️</div>
+      <h1>Situs Ini Diblokir</h1>
+      <p>
+        Sistem keamanan kami mendeteksi bahwa situs ini memiliki ciri-ciri
+        <strong>Phishing</strong> yang dapat mencuri data pribadi Anda.
+      </p>
+
+      <div class="details">
+        <p id="reason">
+          Penyebab: Terdeteksi oleh sistem kecerdasan buatan (ML).
+        </p>
+      </div>
+
+      <div class="actions">
+        <button onclick="history.back()" class="btn-safe">
+          Kembali ke Keamanan
+        </button>
+        <a href="#" id="proceed-link" class="btn-risk">Lanjutkan (Beresiko)</a>
+      </div>
+    </div>
+    <script src="warning.js"></script>
+  </body>
+</html>
