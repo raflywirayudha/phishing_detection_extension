@@ -1,26 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "AI Phishing Shield",
+  "name": "Raphish",
   "version": "1.0",
-  "description": "Deteksi Phishing 3-Layer: Blacklist, Whitelist, dan ML (XGBoost)",
+  "description": "Real-Time Phishing Site Detection",
   "permissions": ["webNavigation", "storage", "tabs"],
-  "host_permissions": ["<all_urls>", "https://safebrowsing.googleapis.com/*"],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "model/phishing_model.onnx",
-        "lib/ort.min.js",
-        "lib/ort-wasm-simd.wasm",
-        "lib/ort-wasm.wasm",
-        "data/whitelist.json"
-      ],
-      "matches": ["<all_urls>"]
-    }
+  "host_permissions": [
+    "<all_urls>",
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*"
   ],
-  "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
   }
 }
