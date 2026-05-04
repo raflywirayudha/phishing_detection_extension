@@ -1,31 +1,43 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="id">
   <head>
-    <title>Bahaya: Phishing Terdeteksi!</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Situs Diblokir - Phishing Terdeteksi</title>
     <link rel="stylesheet" href="warning.css" />
   </head>
   <body>
-    <div class="container">
-      <div class="icon">⚠️</div>
-      <h1>Situs Ini Diblokir</h1>
-      <p>
-        Sistem keamanan kami mendeteksi bahwa situs ini memiliki ciri-ciri
-        <strong>Phishing</strong> yang dapat mencuri data pribadi Anda.
-      </p>
-
-      <div class="details">
-        <p id="reason">
-          Penyebab: Terdeteksi oleh sistem kecerdasan buatan (ML).
-        </p>
-      </div>
-
-      <div class="actions">
-        <button onclick="history.back()" class="btn-safe">
-          Kembali ke Keamanan
-        </button>
-        <a href="#" id="proceed-link" class="btn-risk">Lanjutkan (Beresiko)</a>
-      </div>
+    <div class="icon">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2L1 21h22L12 2zm0 4l8 15H4l8-15z" />
+        <path d="M11 10h2v5h-2zm0 6h2v2h-2z" />
+      </svg>
     </div>
+
+    <h1>Situs <span class="phishing">Phishing</span> Terdeteksi</h1>
+    <div class="description">
+      Situs <span class="url-text" id="blocked-url"></span> terindikasi sebagai
+      situs phishing yang berusaha menipu Anda agar memberikan informasi
+      sensitif, seperti nama pengguna, kata sandi, nomor telepon, atau data
+      kartu kredit.
+    </div>
+
+    <div class="alert-box">
+      <div class="alert-icon">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+          />
+        </svg>
+      </div>
+      <div class="alert-text" id="reason-text"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="proceed-btn">Lanjutkan</button>
+      <button class="btn btn-primary" id="back-btn">Kembali</button>
+    </div>
+
     <script src="warning.js"></script>
   </body>
 </html>
