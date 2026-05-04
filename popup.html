@@ -1,31 +1,221 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="id">
   <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Raphish</title>
     <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
+
       body {
-        width: 200px;
-        padding: 15px;
-        font-family: sans-serif;
+        width: 280px;
+        font-family:
+          "Inter",
+          -apple-system,
+          sans-serif;
+        background-color: #f4f7f9;
+        margin: 0;
+        padding: 16px;
+        color: #1a202c;
+      }
+
+      .brand-container {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+
+      .brand-name {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        /* Menangani saran: Also define the standard property 'background-clip' */
+        background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        font-style: italic;
+        text-decoration: underline;
+      }
+
+      .brand-name span {
+        color: #a00505;
+        -webkit-text-fill-color: #a00505;
+        text-decoration: underline;
+      }
+
+      .status-pill {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .pill-active {
+        background: #c6f6d5;
+        color: #22543d;
+        border: 1px solid #9ae6b4;
+      }
+      .pill-inactive {
+        background: #fed7d7;
+        color: #822727;
+        border: 1px solid #feb2b2;
+      }
+
+      .info-card {
+        background: white;
+        border-radius: 12px;
+        padding: 14px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        margin-bottom: 16px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .card-label {
+        font-size: 11px;
+        color: #718096;
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+      }
+
+      .current-domain {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2d3748;
+        word-break: break-all;
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .security-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .dot {
+        height: 8px;
+        width: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .dot-safe {
+        background-color: #38a169;
+        box-shadow: 0 0 0 3px rgba(56, 161, 105, 0.2);
+      }
+      .dot-danger {
+        background-color: #e53e3e;
+        box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.2);
+      }
+      .dot-process {
+        background-color: #3182ce;
+        box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+      }
+      .dot-idle {
+        background-color: #cbd5e0;
+      }
+
+      .control-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4px;
+      }
+
+      /* Menangani saran: Form elements must have labels */
+      .control-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #4a5568;
+        cursor: pointer;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e0;
+        transition: 0.3s;
+        border-radius: 34px;
+      }
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.3s;
+        border-radius: 50%;
+      }
+      input:checked + .slider {
+        background-color: #3182ce;
+      }
+      input:checked + .slider:before {
+        transform: translateX(20px);
+      }
+
+      .footer {
+        margin-top: 16px;
         text-align: center;
-      }
-      .status {
-        color: green;
-        font-weight: bold;
-      }
-      img {
-        width: 50px;
+        font-size: 10px;
+        color: #a0aec0;
       }
     </style>
   </head>
   <body>
-    <img src="icons/icon128.png" alt="logo" />
-    <h3>Phishing Shield</h3>
-    <p>Status: <span class="status">Aktif</span></p>
-    <hr />
-    <small
-      >Layer 1: GSB <br />
-      Layer 2: Tranco <br />
-      Layer 3: XGBoost AI</small
-    >
+    <div class="brand-container">
+      <div class="brand-name">Ra<span>phish</span></div>
+      <div id="protection-badge" class="status-pill">Memuat...</div>
+    </div>
+
+    <div class="info-card">
+      <div class="card-label">Situs yang dikunjungi</div>
+      <span id="current-url" class="current-domain">Memuat...</span>
+      <div id="site-status-container" class="security-status">
+        <span id="status-dot" class="dot dot-idle"></span>
+        <span id="site-status-text">Memeriksa...</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="protection-toggle" class="control-label"
+        >Proteksi Real-Time</label
+      >
+      <label class="switch">
+        <input
+          type="checkbox"
+          id="protection-toggle"
+          aria-label="Aktifkan proteksi real-time"
+        />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="footer">Raphish: Phishing Detector • Multi-Layer Defense</div>
+    <script src="js/popup_logic.js"></script>
   </body>
 </html>
