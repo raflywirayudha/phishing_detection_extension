@@ -1,138 +1,97 @@
-importScripts("config.js");
-importScripts("lib/ort.min.js");
+import { checkPhishing } from "./js/api.js";
+import { blockSite } from "./js/ui.js";
+import { logAnalysisResult } from "./js/logger.js";
 
-ort.env.wasm.numThreads = 1;
-ort.env.wasm.proxy = false;
-ort.env.wasm.wasmPaths = chrome.runtime.getURL("lib/");
+const localCache = new Map();
+const processingUrls = new Set();
+const allowedTabs = new Set();
+let isProtectionActive = true;
 
-const ML_THRESHOLD = 0.8;
+chrome.storage.local.get("protectionActive", (res) => {
+  isProtectionActive = res.protectionActive !== false;
+});
 
-let mlSession = null;
-let whitelist = {};
-
-async function init() {
-  try {
-    mlSession = await ort.InferenceSession.create(
-      chrome.runtime.getURL("model/phishing_model.onnx"),
-      { executionProviders: ["wasm"] }
-    );
-    const response = await fetch(chrome.runtime.getURL("data/whitelist.json"));
-    whitelist = await response.json();
-    console.log("✅ Sistem Siap: Model & Whitelist dimuat.");
-  } catch (e) {
-    console.error("❌ Gagal Inisialisasi:", e);
-  }
-}
-init();
-
-// 3. FUNGSI EKSTRAKSI FITUR
-function extractFeatures(urlString) {
-  try {
-    const normalizedUrl = urlString.endsWith("/")
-      ? urlString.slice(0, -1)
-      : urlString;
-    const url = new URL(normalizedUrl);
-    const host = url.hostname;
-    const len = normalizedUrl.length;
-
-    const isIP = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) ? 1 : 0;
-
-    // Dataset PhiUSIIL mengabaikan 'https' dalam perhitungan Letters
-    const letters = (
-      normalizedUrl.replace(/^https?:\/\//, "").match(/[a-zA-Z]/g) || []
-    ).length;
-    const digits = (normalizedUrl.match(/[0-9]/g) || []).length;
-
-    const nEquals = (normalizedUrl.match(/=/g) || []).length;
-    const nQMark = (normalizedUrl.match(/\?/g) || []).length;
-    const nAmpersand = (normalizedUrl.match(/&/g) || []).length;
-
-    const totalSpecial = (normalizedUrl.match(/[^a-zA-Z0-9]/g) || []).length;
-
-    // Jika Domain (IsIP=0): Abaikan Protokol (3) + Titik Host (dotsInHost).
-    // Jika IP (IsIP=1): CUKUP Abaikan Protokol (3) saja.
-    const dotsInHost = (host.match(/\./g) || []).length;
-    const ignoredSpecial = 3 + (isIP ? 0 : dotsInHost);
-
-    const countedSpecial = totalSpecial - ignoredSpecial;
-    const otherSpecial = countedSpecial - (nEquals + nQMark + nAmpersand);
-
-    const parts = host.split(".");
-
-    const featureObj = {
-      URLLength: len,
-      DomainLength: host.length,
-      IsDomainIP: isIP,
-      TLDLength: parts[parts.length - 1].length,
-      // NoOfSubDomain untuk IP biasanya bernilai 0
-      NoOfSubDomain: isIP ? 0 : parts.length > 2 ? parts.length - 2 : 0,
-      HasObfuscation: normalizedUrl.includes("%") ? 1 : 0,
-      NoOfLettersInURL: letters,
-      LetterRatioInURL: letters / (len || 1),
-      NoOfDegitsInURL: digits,
-      DegitRatioInURL: digits / (len || 1),
-      NoOfEqualsInURL: nEquals,
-      NoOfQMarkInURL: nQMark,
-      NoOfAmpersandInURL: nAmpersand,
-      NoOfOtherSpecialCharsInURL: Math.max(0, otherSpecial),
-      SpacialCharRatioInURL: countedSpecial / (len || 1),
-      IsHTTPS: normalizedUrl.startsWith("https") ? 1 : 0,
-    };
-
-    console.table(featureObj);
-    return new Float32Array(Object.values(featureObj));
-  } catch (error) {
-    return new Float32Array(16).fill(0);
-  }
-}
-
-// 4. LOGIKA UTAMA
-chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
-  if (details.frameId !== 0) return;
-  const url = details.url;
-
-  // ABAIKAN URL internal browser
-  if (url.startsWith("chrome://") || url.startsWith("chrome-extension://"))
-    return;
-
-  // LOG 1: Menampilkan URL yang sedang dikunjungi pengguna
-  console.log(`🔍 Mengunjungi: ${url}`);
-
-  const domain = new URL(url).hostname.replace("www.", "");
-
-  // LOG 2: Menampilkan jika URL ada di Whitelist
-  if (whitelist[domain]) {
-    console.log(`🟢 Whitelisted: ${domain} (Aman)`);
-    return;
-  }
-
-  if (mlSession) {
-    const features = extractFeatures(url);
-    const tensorInput = new ort.Tensor("float32", features, [1, 16]);
-
-    try {
-      const results = await mlSession.run({ float_input: tensorInput });
-      let probability = results.probabilities
-        ? results.probabilities.data[1]
-        : results[Object.keys(results)[0]].data[0];
-
-      // LOG 3: Menampilkan skor deteksi untuk URL tersebut
-      console.log(`🤖 Skor Legitimate untuk ${url}: ${probability.toFixed(4)}`);
-
-      // Label 0 = Phishing (Skor Rendah)
-      if (probability < 1 - ML_THRESHOLD) {
-        // LOG 4: Menampilkan URL yang terdeteksi phishing dan akan diblokir
-        console.warn(`🚫 TERDETEKSI PHISHING: ${url}`);
-        return blockSite(details.tabId, url, "ml");
-      }
-    } catch (e) {
-      console.error("Inferensi Gagal:", e);
-    }
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.protectionActive) {
+    isProtectionActive = changes.protectionActive.newValue;
   }
 });
-function blockSite(tabId, url, reason) {
-  const warningPage = chrome.runtime.getURL(
-    `blocking_page/warning.html?reason=${reason}&url=${encodeURIComponent(url)}`
-  );
-  chrome.tabs.update(tabId, { url: warningPage });
-}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  allowedTabs.delete(tabId);
+});
+
+chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
+  if (details.frameId !== 0 || !isProtectionActive) return;
+
+  const url = details.url;
+  if (
+    url.startsWith("chrome://") ||
+    url.startsWith("about:") ||
+    url.startsWith("chrome-extension://")
+  )
+    return;
+
+  if (allowedTabs.has(details.tabId)) return;
+
+  if (localCache.has(url)) {
+    const cached = localCache.get(url);
+    if (cached.status === "phishing") {
+      return blockSite(details.tabId, url, cached.layer, cached.probability);
+    }
+    return;
+  }
+
+  try {
+    // 1. Catat waktu mulai sebelum memanggil API
+    const startTime = performance.now();
+
+    processingUrls.add(url);
+    const result = await checkPhishing(url);
+
+    // 2. Catat waktu selesai dan hitung selisihnya
+    const endTime = performance.now();
+    const e2eLatency = endTime - startTime;
+
+    localCache.set(url, result);
+
+    // 3. Kirim e2eLatency sebagai argumen ke-4
+    logAnalysisResult(url, result, result.probability || 0, e2eLatency);
+
+    if (result.status === "phishing") {
+      blockSite(details.tabId, url, result.layer, result.probability);
+    }
+  } catch (error) {
+    console.error("Analisis gagal:", error);
+  } finally {
+    processingUrls.delete(url);
+  }
+});
+
+// Listener pesan tetap sama...
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "checkStatus") {
+    if (!isProtectionActive) {
+      sendResponse({ found: false, status: "off" });
+      return true;
+    }
+    if (sender.tab && allowedTabs.has(sender.tab.id)) {
+      sendResponse({ found: true, status: "safe" });
+      return true;
+    }
+    const cached = localCache.get(request.url);
+    if (cached) {
+      sendResponse({ found: true, status: cached.status });
+    } else if (processingUrls.has(request.url)) {
+      sendResponse({ found: false, status: "checking" });
+    } else {
+      sendResponse({ found: false, status: "none" });
+    }
+  } else if (request.action === "allowOnce") {
+    if (sender.tab && sender.tab.id) {
+      allowedTabs.add(sender.tab.id);
+      sendResponse({ success: true });
+    }
+  }
+  return true;
+});
