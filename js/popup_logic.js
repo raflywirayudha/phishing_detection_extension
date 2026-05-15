@@ -70,6 +70,10 @@ document.addEventListener("DOMContentLoaded", async () => {
               statusText.textContent = "Bahaya (Phishing)";
               statusText.style.color = "#e53e3e";
               statusDot.className = "dot dot-danger";
+            } else if (response.status === "error") {
+              statusText.textContent = "Gagal Memeriksa (Error)";
+              statusText.style.color = "#d69e2e";
+              statusDot.className = "dot dot-idle";
             } else {
               statusText.textContent = "Situs Aman";
               statusText.style.color = "#38a169";
