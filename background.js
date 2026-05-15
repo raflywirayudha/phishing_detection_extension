@@ -68,7 +68,6 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   }
 });
 
-// Listener pesan tetap sama...
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "checkStatus") {
     if (!isProtectionActive) {
@@ -95,3 +94,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   return true;
 });
+
+// chrome.alarms.create("keepAlive", { periodInMinutes: 0.5 });
+
+// chrome.alarms.onAlarm.addListener((alarm) => {
+//   if (alarm.name === "keepAlive") {
+//     console.log("Detak jantung ekstensi: Service Worker masih aktif.");
+//   }
+// });
